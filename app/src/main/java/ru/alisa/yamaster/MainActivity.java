@@ -16,9 +16,9 @@ import android.widget.TextView;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.webkit.WebViewAssetLoader;
-import androidx.webkit.WebViewClientCompat;
 
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -61,30 +61,33 @@ public class MainActivity extends AppCompatActivity {
         s.setDomStorageEnabled(true);
         webView.setBackgroundColor(0xFF121212);
 
-        final WebViewAssetLoader.AssetsPathHandler assetsHandler = new WebViewAssetLoader.AssetsPathHandler(this);
-
         final WebViewAssetLoader loader = new WebViewAssetLoader.Builder()
                 .setDomain("appassets.androidplatform.net")
-                .addPathHandler("/", request -> {
-                    String path = request.getUrl().getPath();
-                    if (path.equals("/favicon.ico")) {
-                        return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
-                    }
-                    if (path.startsWith("/assets/")) {
-                        return assetsHandler.handle(request);
-                    }
-                    return new WebResourceResponse("text/html", "utf-8", getAssets().open("index.html"));
-                })
+                .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .build();
 
-        webView.setWebViewClient(new WebViewClientCompat() {
+        webView.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 String host = request.getUrl().getHost();
                 if (host != null && (host.contains("googleapis.com") || host.contains("gstatic.com"))) {
                     return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
                 }
-                return loader.shouldInterceptRequest(request.getUrl());
+                if (host == null || !host.equals("appassets.androidplatform.net")) {
+                    return null;
+                }
+                String path = request.getUrl().getPath();
+                if (path.equals("/favicon.ico")) {
+                    return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
+                }
+                if (path.startsWith("/assets/")) {
+                    return loader.shouldInterceptRequest(request.getUrl());
+                }
+                try {
+                    return new WebResourceResponse("text/html", "utf-8", getAssets().open("index.html"));
+                } catch (IOException e) {
+                    return null;
+                }
             }
 
             @Override
