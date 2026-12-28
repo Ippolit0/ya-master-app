@@ -1,12 +1,10 @@
 name: Build APK
-on:
-  push:
-    paths:
-      - 'ya-master-android.zip'
-  workflow_dispatch:
+on: [push, workflow_dispatch]
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -17,6 +15,7 @@ jobs:
         with:
           gradle-version: '8.7'
       - run: unzip -q ya-master-android.zip
+      - run: cp app/src/main/java/ru/alisa/yamaster/MainActivity.java ya-master-android/app/src/main/java/ru/alisa/yamaster/MainActivity.java
       - run: cd ya-master-android && gradle assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
